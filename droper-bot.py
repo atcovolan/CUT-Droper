@@ -932,10 +932,6 @@ td.c { text-align:center; }
 
 <div class="config-bar">
   <div class="cfg">
-    <label>Token</label>
-    <input type="text" id="cfgToken" class="w-tok" placeholder="Cole seu token" />
-  </div>
-  <div class="cfg">
     <label>Taxa %</label>
     <input type="number" id="cfgTaxa" class="w-sm" value="13" min="0" max="100" />
   </div>
@@ -1019,7 +1015,6 @@ async function api(path,body){
 
 function saveCfg(){
   api('/api/config',{
-    token:document.getElementById('cfgToken').value,
     taxa:document.getElementById('cfgTaxa').value,
     interval:document.getElementById('cfgInt').value
   });
@@ -1028,7 +1023,6 @@ document.getElementById('cfgTaxa').addEventListener('change',function(){
   document.getElementById('taxaInfo').textContent='Recebe '+(100-parseFloat(this.value))+'%';
   saveCfg();
 });
-document.getElementById('cfgToken').addEventListener('change',saveCfg);
 document.getElementById('cfgInt').addEventListener('change',saveCfg);
 
 // ── Sorting ──
@@ -1237,11 +1231,6 @@ async function toggle(){
 </script>
 </body>
 </html>"""
-
-HTML_PAGE = HTML_PAGE.replace(
-    "placeholder=\"Cole seu token\"",
-    f'placeholder="Cole seu token" value="{bot_state["token"]}"'
-)
 
 # Init on import (needed for gunicorn)
 load_config()
