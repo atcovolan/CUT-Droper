@@ -10,19 +10,49 @@ Para rodar:
 Acesse: http://localhost:5000
 """
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, Response
 from curl_cffi import requests as req_lib
 from dotenv import load_dotenv
+from functools import wraps
 import threading
 import time
 import json
 import os
 import traceback
 
-load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 
 app = Flask(__name__)
+
+BOT_PASSWORD = os.environ.get("BOT_PASSWORD", "")
+
+
+def check_auth(username, password):
+    return password == BOT_PASSWORD
+
+
+def requires_auth(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if not BOT_PASSWORD:
+            return f(*args, **kwargs)
+        auth = request.authorization
+        if not auth or not check_auth(auth.username, auth.password):
+            return Response("Acesso negado", 401,
+                            {"WWW-Authenticate": 'Basic realm="Droper Bot"'})
+        return f(*args, **kwargs)
+    return decorated
+
+
+@app.before_request
+def auth_all():
+    if not BOT_PASSWORD:
+        return
+    auth = request.authorization
+    if not auth or not check_auth(auth.username, auth.password):
+        return Response("Acesso negado", 401,
+                        {"WWW-Authenticate": 'Basic realm="Droper Bot"'})
 
 API_BASE = "https://service.cataloko.com/api/"
 
@@ -41,8 +71,9 @@ bot_state = {
 }
 bot_thread = None
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-CONFIG_FILE = os.path.join(BASE_DIR, "droper_bot_config.json")
-RESULTS_FILE = os.path.join(BASE_DIR, "droper_bot_results.json")
+DATA_DIR = os.environ.get("DATA_DIR", BASE_DIR)
+CONFIG_FILE = os.path.join(DATA_DIR, "droper_bot_config.json")
+RESULTS_FILE = os.path.join(DATA_DIR, "droper_bot_results.json")
 
 
 def save_config():
