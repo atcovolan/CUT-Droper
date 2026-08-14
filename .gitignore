@@ -1,0 +1,7 @@
+.env
+droper_bot_config.json
+droper_bot_results.json
+droper-bridge.js
+__pycache__/
+*.pyc
+iniciar-bot.bat

@@ -1,0 +1,4 @@
+flask
+curl_cffi
+gunicorn
+python-dotenv
