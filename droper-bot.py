@@ -183,6 +183,7 @@ def fetch_my_ads():
     add_log("Buscando anúncios...")
     all_ads = []
     seen_ids = set()
+    api_total = None
     # API returns fewer results with larger page sizes, so we fetch
     # with multiple small sizes and merge to get all ads
     for page_size in [10, 7, 5, 4, 3, 2, 1]:
@@ -192,6 +193,9 @@ def fetch_my_ads():
             data = api_call("PUT", "adm/anuncios/v2", {
                 "page": page, "amount": page_size, "status": ["aprovado"]
             })
+            # capture expected total from API response
+            if api_total is None and "total" in data:
+                api_total = data["total"]
             batch = data.get("anuncios", [])
             if not batch:
                 empty_streak += 1
@@ -204,10 +208,41 @@ def fetch_my_ads():
                 if ad["id"] not in seen_ids:
                     seen_ids.add(ad["id"])
                     all_ads.append(ad)
+            # if we already found all ads the API says exist, stop early
+            if api_total and len(all_ads) >= api_total:
+                break
             page += 1
             if page > 50:
                 break
-    add_log(f"Encontrados {len(all_ads)} anúncios aprovados", "success")
+        if api_total and len(all_ads) >= api_total:
+            break
+    if api_total and len(all_ads) < api_total:
+        add_log(f"API reporta {api_total} anúncios mas só encontrei {len(all_ads)} — tentando page_size 6,8,9...", "warning")
+        for page_size in [6, 8, 9, 11, 12, 13, 14, 15, 20]:
+            if len(all_ads) >= api_total:
+                break
+            page = 1
+            while True:
+                try:
+                    data = api_call("PUT", "adm/anuncios/v2", {
+                        "page": page, "amount": page_size, "status": ["aprovado"]
+                    })
+                except Exception:
+                    break
+                batch = data.get("anuncios", [])
+                if not batch:
+                    break
+                for ad in batch:
+                    if ad["id"] not in seen_ids:
+                        seen_ids.add(ad["id"])
+                        all_ads.append(ad)
+                if len(all_ads) >= api_total:
+                    break
+                page += 1
+                if page > 50:
+                    break
+    add_log(f"Encontrados {len(all_ads)} anúncios aprovados" +
+            (f" (API total: {api_total})" if api_total else ""), "success")
     data["anuncios"] = all_ads
     data["total"] = len(all_ads)
     return data
