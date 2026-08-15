@@ -185,15 +185,21 @@ def fetch_my_ads():
     seen_ids = set()
     # API returns fewer results with larger page sizes, so we fetch
     # with multiple small sizes and merge to get all ads
-    for page_size in [5, 3, 1]:
+    for page_size in [10, 7, 5, 4, 3, 2, 1]:
         page = 1
+        empty_streak = 0
         while True:
             data = api_call("PUT", "adm/anuncios/v2", {
                 "page": page, "amount": page_size, "status": ["aprovado"]
             })
             batch = data.get("anuncios", [])
             if not batch:
-                break
+                empty_streak += 1
+                if empty_streak >= 2:
+                    break
+                page += 1
+                continue
+            empty_streak = 0
             for ad in batch:
                 if ad["id"] not in seen_ids:
                     seen_ids.add(ad["id"])
